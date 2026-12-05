@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warranty Verification DApp | BMSIT&M</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
+
+  <header class="bg-slate-800 border-b border-slate-700 p-4 shadow-md">
+    <div class="max-w-6xl mx-auto flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-indigo-400">🛡️ BlockWarranty DApp</h1>
+        <p class="text-xs text-slate-400">Decentralized Product Warranty Registry & Verification System</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="networkBadge" class="px-3 py-1 text-xs rounded-full bg-slate-700 text-slate-300">Not Connected</span>
+        <button id="connectBtn" onclick="connectWallet()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-medium text-sm transition">
+          Connect MetaMask
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- 1. SELLER MODULE -->
+    <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg">
+      <h2 class="text-lg font-bold text-indigo-300 mb-1">1. Seller Portal: Register Product Warranty</h2>
+      <p class="text-xs text-slate-400 mb-4">Function: <code class="text-amber-300">registerWarranty()</code> [Authorized Sellers Only]</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Product Serial / ID</label>
+          <input id="regProductId" type="text" placeholder="e.g., PROD-LAPTOP-2026-001" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Product Model & Name</label>
+          <input id="regProductName" type="text" placeholder="e.g., ASUS ROG Zephyrus G16" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Customer Wallet Address (Initial Owner)</label>
+          <input id="regOwner" type="text" placeholder="0x..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm font-mono" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Purchase Date</label>
+            <input id="regPurchaseDate" type="date" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Warranty Expiry Date</label>
+            <input id="regExpiryDate" type="date" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+          </div>
+        </div>
+        <button onclick="registerWarranty()" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-lg font-semibold text-sm mt-2">
+          Register Warranty on Blockchain
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. CUSTOMER MODULE -->
+    <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg">
+      <h2 class="text-lg font-bold text-emerald-300 mb-1">2. Public Portal: Verify & Inspect Warranty</h2>
+      <p class="text-xs text-slate-400 mb-4">Functions: <code class="text-amber-300">checkWarranty()</code> & <code class="text-amber-300">getWarrantyDetails()</code></p>
+
+      <div class="flex gap-2 mb-4">
+        <input id="verifyProductId" type="text" placeholder="Enter Product ID (e.g., PROD-LAPTOP-2026-001)" class="flex-1 bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+        <button onclick="verifyAndFetchDetails()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-semibold text-sm">
+          Verify Now
+        </button>
+      </div>
+
+      <div id="warrantyResultBox" class="hidden bg-slate-900 border border-slate-700 rounded-lg p-4 space-y-2 text-xs">
+        <div id="statusBanner" class="p-2 rounded font-bold text-center text-sm mb-2"></div>
+        <p><span class="text-slate-400">Product ID:</span> <span id="outProdId" class="font-mono font-semibold"></span></p>
+        <p><span class="text-slate-400">Product Name:</span> <span id="outProdName" class="font-semibold"></span></p>
+        <p><span class="text-slate-400">Current Owner:</span> <span id="outOwner" class="font-mono text-indigo-300"></span></p>
+        <p><span class="text-slate-400">Registered By (Seller):</span> <span id="outSeller" class="font-mono text-slate-300"></span></p>
+        <p><span class="text-slate-400">Purchase Date:</span> <span id="outPurchase"></span></p>
+        <p><span class="text-slate-400">Expiry Date:</span> <span id="outExpiry"></span></p>
+        <p><span class="text-slate-400">Remaining Coverage:</span> <span id="outRemaining" class="font-semibold text-amber-300"></span></p>
+        <p><span class="text-slate-400">Ownership Transfers:</span> <span id="outTransfers"></span> time(s)</p>
+      </div>
+    </section>
+
+    <!-- 3. OWNER MODULE -->
+    <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-lg lg:col-span-2">
+      <h2 class="text-lg font-bold text-amber-300 mb-1">3. Product Owner Portal: Secondary Market Warranty Transfer</h2>
+      <p class="text-xs text-slate-400 mb-4">Function: <code class="text-amber-300">transferWarranty()</code> [Callable only by the current owner of an active warranty]</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <input id="transProductId" type="text" placeholder="Product ID to Transfer" class="bg-slate-900 border border-slate-700 rounded p-2 text-sm" />
+        <input id="transNewOwner" type="text" placeholder="New Buyer Wallet Address (0x...)" class="bg-slate-900 border border-slate-700 rounded p-2 text-sm font-mono" />
+        <button onclick="transferWarrantyOwnership()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold py-2 px-4 rounded-lg text-sm">
+          Transfer Ownership On-Chain
+        </button>
+      </div>
+    </section>
+
+    <!-- TRANSACTION LOG -->
+    <section class="bg-slate-950 p-4 rounded-xl border border-slate-800 lg:col-span-2 font-mono text-xs">
+      <div class="text-slate-400 font-bold mb-2">⛓️ Live Blockchain Transaction & Event Log:</div>
+      <div id="txLog" class="space-y-1 text-emerald-400 max-h-40 overflow-y-auto">
+        <div>[System] Ready. Please connect MetaMask wallet to interact with the smart contract.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+    const CONTRACT_ABI = [
+      "function registerWarranty(string _productId, string _productName, address _owner, uint256 _purchaseDate, uint256 _expiryDate) external",
+      "function checkWarranty(string _productId) public view returns (bool isValid, string statusMessage, uint256 remainingSeconds)",
+      "function transferWarranty(string _productId, address _newOwner) external",
+      "function getWarrantyDetails(string _productId) external view returns (string productId, string productName, address currentOwner, address registeredBy, uint256 purchaseDate, uint256 expiryDate, bool isCurrentlyValid, uint256 transferCount)"
+    ];
+
+    let provider, signer, contract;
+
+    function logMsg(msg, isError = false) {
+      const box = document.getElementById("txLog");
+      const line = document.createElement("div");
+      line.className = isError ? "text-rose-400" : "text-emerald-400";
+      line.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      box.prepend(line);
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) return alert("Please install MetaMask extension!");
+      try {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        const address = await signer.getAddress();
+        const net = await provider.getNetwork();
+
+        contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+        document.getElementById("connectBtn").innerText = address.slice(0, 6) + "..." + address.slice(-4);
+        document.getElementById("networkBadge").innerText = `Chain ID: ${net.chainId}`;
+        logMsg(`Connected wallet: ${address} on Chain ID ${net.chainId}`);
+      } catch (err) {
+        logMsg(`Connection error: ${err.message}`, true);
+      }
+    }
+
+    async function registerWarranty() {
+      if (!contract) return alert("Connect MetaMask first!");
+      try {
+        const id = document.getElementById("regProductId").value.trim();
+        const name = document.getElementById("regProductName").value.trim();
+        const owner = document.getElementById("regOwner").value.trim();
+        const pDate = Math.floor(new Date(document.getElementById("regPurchaseDate").value).getTime() / 1000);
+        const eDate = Math.floor(new Date(document.getElementById("regExpiryDate").value).getTime() / 1000);
+
+        logMsg(`Submitting registerWarranty(${id})... Confirm in MetaMask.`);
+        const tx = await contract.registerWarranty(id, name, owner, pDate, eDate);
+        logMsg(`Tx broadcasted! Hash: ${tx.hash}. Waiting for block confirmation...`);
+        const receipt = await tx.wait();
+        logMsg(`✅ Warranty Registered for ${id} in Block #${receipt.blockNumber} (Gas Used: ${receipt.gasUsed.toString()})`);
+      } catch (err) {
+        logMsg(`Registration Failed: ${err.reason || err.message}`, true);
+      }
+    }
+
+    async function verifyAndFetchDetails() {
+      if (!contract) return alert("Connect MetaMask first!");
+      try {
+        const id = document.getElementById("verifyProductId").value.trim();
+        const [isValid, statusMessage, remainingSeconds] = await contract.checkWarranty(id);
+        const box = document.getElementById("warrantyResultBox");
+        const banner = document.getElementById("statusBanner");
+        box.classList.remove("hidden");
+
+        banner.innerText = statusMessage;
+        banner.className = isValid
+          ? "p-2 rounded font-bold text-center text-sm mb-2 bg-emerald-900/60 text-emerald-300 border border-emerald-600"
+          : "p-2 rounded font-bold text-center text-sm mb-2 bg-rose-900/60 text-rose-300 border border-rose-600";
+
+        if (statusMessage.startsWith("UNREGISTERED")) {
+          document.getElementById("outProdId").innerText = id;
+          document.getElementById("outProdName").innerText = "N/A";
+          return;
+        }
+
+        const details = await contract.getWarrantyDetails(id);
+        const daysLeft = Math.floor(Number(remainingSeconds) / 86400);
+
+        document.getElementById("outProdId").innerText = details.productId;
+        document.getElementById("outProdName").innerText = details.productName;
+        document.getElementById("outOwner").innerText = details.currentOwner;
+        document.getElementById("outSeller").innerText = details.registeredBy;
+        document.getElementById("outPurchase").innerText = new Date(Number(details.purchaseDate) * 1000).toUTCString();
+        document.getElementById("outExpiry").innerText = new Date(Number(details.expiryDate) * 1000).toUTCString();
+        document.getElementById("outRemaining").innerText = isValid ? `${daysLeft} Days (${remainingSeconds} sec)` : "0 Days (Expired)";
+        document.getElementById("outTransfers").innerText = details.transferCount.toString();
+
+        logMsg(`Queried checkWarranty(${id}) -> Valid: ${isValid}`);
+      } catch (err) {
+        logMsg(`Verification Error: ${err.reason || err.message}`, true);
+      }
+    }
+
+    async function transferWarrantyOwnership() {
+      if (!contract) return alert("Connect MetaMask first!");
+      try {
+        const id = document.getElementById("transProductId").value.trim();
+        const newOwner = document.getElementById("transNewOwner").value.trim();
+
+        logMsg(`Initiating transferWarranty(${id}) to ${newOwner}...`);
+        const tx = await contract.transferWarranty(id, newOwner);
+        const receipt = await tx.wait();
+        logMsg(`✅ Warranty Ownership Transferred in Block #${receipt.blockNumber}! New Owner: ${newOwner}`);
+      } catch (err) {
+        logMsg(`Transfer Failed: ${err.reason || err.message}`, true);
+      }
+    }
+  </script>
+</body>
+</html>
